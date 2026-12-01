@@ -5,7 +5,7 @@ on:
     branches:
       - main
   schedule:
-    - cron: '17 7 * * *'
+    - cron: '*/20 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -18,7 +18,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  check_revision:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.revision.outputs.changed }}
+      revision: ${{ steps.revision.outputs.revision }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Restore last deployed document revision
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/google-doc-revision
+          key: google-doc-revision-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: google-doc-revision-
+      - name: Install dependencies
+        run: npm ci
+      - name: Check Google Doc revision
+        id: revision
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          DOC_REVISION_CACHE_FILE: ${{ runner.temp }}/google-doc-revision/revision.txt
+        run: node scripts/check-google-doc-revision.mjs
+
   build:
+    needs: check_revision
+    if: github.event_name != 'schedule' || needs.check_revision.outputs.changed == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -39,12 +68,25 @@ jobs:
           path: dist
 
   deploy:
+    needs:
+      - check_revision
+      - build
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    needs: build
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Prepare deployed revision cache
+        env:
+          DOC_REVISION: ${{ needs.check_revision.outputs.revision }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/google-doc-revision"
+          printf '%s\n' "$DOC_REVISION" > "$RUNNER_TEMP/google-doc-revision/revision.txt"
+      - name: Save successfully deployed document revision
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/google-doc-revision
+          key: google-doc-revision-${{ github.run_id }}-${{ github.run_attempt }}

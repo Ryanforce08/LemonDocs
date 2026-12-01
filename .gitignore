@@ -3,3 +3,4 @@ dist/
 src/content/docs/**/*.md
 google-doc-tabs.generated.json
 public/images/google-doc/
+GOOGLE_SERVICE_ACCOUNT_JSON.json

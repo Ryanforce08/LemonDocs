@@ -1,4 +1,4 @@
-import { mkdir, readdir, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { GoogleAuth } from 'google-auth-library';
 import { createGoogleDocTabs } from './google-doc-tab-tree.mjs';
@@ -9,10 +9,23 @@ const docsDirectory = resolve('src/content/docs');
 const generatedImagesDirectory = resolve('public/images/google-doc');
 
 async function getGoogleDocsAccessToken() {
-  const credentialsJson = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+  let credentialsJson = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+  if (!credentialsJson) {
+    try {
+      credentialsJson = await readFile(
+        resolve('GOOGLE_SERVICE_ACCOUNT_JSON.json'),
+        'utf8',
+      );
+    } catch (error) {
+      if (error.code !== 'ENOENT') {
+        throw error;
+      }
+    }
+  }
+
   if (!credentialsJson) {
     throw new Error(
-      'Automatic Google Docs tab discovery requires GOOGLE_SERVICE_ACCOUNT_JSON. Configure it as a GitHub Actions secret and as a local environment variable.',
+      'Automatic Google Docs tab discovery requires GOOGLE_SERVICE_ACCOUNT_JSON. Set it as a GitHub Actions secret or provide GOOGLE_SERVICE_ACCOUNT_JSON.json locally.',
     );
   }
 

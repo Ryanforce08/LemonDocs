@@ -1,0 +1,4 @@
+node_modules/
+dist/
+src/content/docs/**/*.md
+google-doc-tabs.generated.json

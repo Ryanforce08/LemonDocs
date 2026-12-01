@@ -1,0 +1,20 @@
+{
+  "name": "lemon-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync:doc": "node scripts/sync-google-doc.mjs",
+    "predev": "npm run sync:doc",
+    "dev": "astro dev",
+    "prebuild": "npm run sync:doc",
+    "build": "astro build",
+    "test": "node --test",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.34.8",
+    "astro": "^5.0.0",
+    "google-auth-library": "^11.3.4",
+    "turndown": "^7.2.5"
+  }
+}
